@@ -1,0 +1,52 @@
+**Semihosting** es una técnica empleada en sistemas embebidos (especialmente en arquitecturas ARM Cortex-M) que permite al microcontrolador redirigir operaciones de entrada y salida estándar (como `printf` y `scanf`) hacia la consola del entorno de desarrollo en la computadora host, utilizando el canal de depuración (SWD o JTAG) y el depurador (GDB, OpenOCD, ST-LINK).
+
+**Relación con el código fuente:**
+
+* **Inicialización:** La función `extern void initialise_monitor_handles(void);` y su posterior llamada `initialise_monitor_handles();` inicializan las bibliotecas C para enlazar los descriptores del sistema I/O con la interfaz de depuración del host.
+
+
+* **Entrada/Salida Estándar:** Permite que las funciones `printf()` y `scanf()` funcionen capturando texto desde el teclado del desarrollador y mostrando resultados directamente en la consola del IDE sin requerir periféricos físicos adicionales.
+
+
+
+---
+
+**Análisis del funcionamiento de `main.c**`
+
+**1. Configuración inicial del sistema y variables**
+
+* Se importa la biblioteca estándar `stdio.h` junto con las cabeceras del HAL del microcontrolador.
+
+
+* En la función `main()`, se invoca `initialise_monitor_handles()` para habilitar semihosting.
+
+
+* Se declara un arreglo de caracteres `s[50]` y un puntero `p` direccionado hacia el inicio del arreglo `s`.
+
+
+* Se inicializa la capa de abstracción de hardware mediante `HAL_Init()` y se establece el reloj del sistema a través de `SystemClock_Config()`.
+
+
+
+**2. Inicialización de periféricos de hardware**
+
+* **`MX_GPIO_Init()`:** Activa los relojes de los puertos GPIO (A, B, C, D). Configura el pin del LED integrado (`LD2`) como salida y el botón de usuario (`B1`) como entrada de interrupción externa (`EXTI15_10`).
+
+
+* **`MX_USART2_UART_Init()`:** Configura el periférico USART2 a una velocidad de 115200 baudios, 8 bits de datos, 1 bit de parada y sin paridad.
+
+
+
+**3. Bucle de ejecución principal (`while(1)`)**
+
+* Imprime un mensaje inicial `"Hello world!\n"`.
+
+
+* Entra en un bucle infinito que interactúa secuencialmente con el usuario mediante la consola de depuración:
+1. Solicita texto en pantalla con `printf("Enter string:\n");`.
+
+
+2. Lee la cadena ingresada mediante `scanf("%s", p);` y la almacena en el buffer de memoria a través de `p`.
+
+
+3. Muestra en pantalla la cadena recibida con `printf("\nReceived string: "); printf(p); printf("\n");`.
